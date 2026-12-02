@@ -118,7 +118,6 @@ export function SettingsScreen({
           <bdi>
             {packageVersion
               .split(".")
-              .slice(0, 2)
               .map(Number)
               .map(persianNumber)
               .join("٫")}

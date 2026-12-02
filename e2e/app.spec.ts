@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import packageMetadata from "../package.json" with { type: "json" };
 
 async function chooseOption(page: Page, name: string, label: string) {
   const trigger = page.getByRole("button", { name, exact: true });
@@ -192,7 +193,12 @@ test("version, last used payment source and starred repeat shortcut", async ({
   await page.goto("/");
   await page.getByRole("button", { name: "دیدن داده‌های نمونه" }).click();
   await page.getByRole("button", { name: "تنظیمات" }).click();
-  await expect(page.getByText("نسخه برنامه:")).toContainText("۲٫۵");
+  const versionLabel = packageMetadata.version
+    .replace(/\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)])
+    .replaceAll(".", "٫");
+  await expect(page.getByText("نسخه برنامه:").locator("bdi")).toHaveText(
+    versionLabel,
+  );
   await page.getByLabel("نام منبع تازه").fill("کارت تازه");
   await page
     .locator(".inline-form")
