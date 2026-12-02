@@ -55,7 +55,7 @@ export function SettingsScreen({
   sources: PaymentSource[];
   rows: Transaction[];
   frequent: Transaction[];
-  onEditFrequent: (row: Transaction) => void;
+  onEditFrequent: (row: Transaction, opener: HTMLButtonElement) => void;
   save: (s: Settings) => Promise<void>;
   refresh: () => Promise<void>;
   onExport: () => Promise<void>;
@@ -249,7 +249,7 @@ export function SettingsScreen({
               {row.note && <small className="frequent-note">{row.note}</small>}
             </span>
             <span className="manage-actions">
-              <button disabled={removingFrequent !== null} onClick={() => onEditFrequent(row)}>
+              <button disabled={removingFrequent !== null} onClick={(event) => onEditFrequent(row, event.currentTarget)}>
                 ویرایش
               </button>
               <button

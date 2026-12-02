@@ -24,7 +24,7 @@ export function TransactionsScreen({
   filtered: Transaction[];
   categories: Category[];
   sources: PaymentSource[];
-  setEditor: (value: TransactionEditorInitial) => void;
+  setEditor: (value: TransactionEditorInitial, opener: HTMLButtonElement) => void;
 }) {
   return (
     <>
@@ -32,7 +32,7 @@ export function TransactionsScreen({
         <p>هزینه‌ها و درآمدهای ثبت‌شده</p>
         <button
           className="small-primary"
-          onClick={() => setEditor({ kind: "expense" })}
+          onClick={(event) => setEditor({ kind: "expense" }, event.currentTarget)}
         >
           <Plus size={18} /> ثبت
         </button>
@@ -40,6 +40,7 @@ export function TransactionsScreen({
       <label className="search">
         <Search size={19} />
         <input
+          aria-label="جست‌وجوی تراکنش‌ها"
           placeholder="جست‌وجو در یادداشت، دسته یا منبع"
           value={filters.q || ""}
           onChange={(e) => setFilters({ ...filters, q: e.target.value })}
@@ -138,7 +139,7 @@ export function TransactionsScreen({
       {filtered.length ? (
         <TransactionList
           items={filtered}
-          onSelect={(row) => setEditor({ kind: row.kind, row })}
+          onSelect={(row, opener) => setEditor({ kind: row.kind, row }, opener)}
         />
       ) : (
         <Empty
@@ -148,7 +149,7 @@ export function TransactionsScreen({
       )}
       <button
         className="floating-add"
-        onClick={() => setEditor({ kind: "expense" })}
+        onClick={(event) => setEditor({ kind: "expense" }, event.currentTarget)}
         aria-label="ثبت هزینه"
       >
         <Plus />

@@ -108,6 +108,7 @@ export function Select({
   };
   const keyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key === "Escape" && open) {
+      event.preventDefault();
       event.stopPropagation();
       setOpen(false);
       return;

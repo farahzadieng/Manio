@@ -29,7 +29,7 @@ export function TransactionList({
   onSelect,
 }: {
   items: Transaction[];
-  onSelect: (t: Transaction) => void;
+  onSelect: (t: Transaction, opener: HTMLButtonElement) => void;
 }) {
   return (
     <div className="list">
@@ -37,7 +37,7 @@ export function TransactionList({
         <button
           className="transaction-row"
           key={t.id}
-          onClick={() => onSelect(t)}
+          onClick={(event) => onSelect(t, event.currentTarget)}
         >
           <span className="emoji">{t.categoryEmoji}</span>
           <span className="row-main">

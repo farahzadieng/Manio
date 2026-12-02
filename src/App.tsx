@@ -71,6 +71,14 @@ function App() {
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
   const [editor, setEditor] = useState<TransactionEditorInitial | null>(null);
+  const [editorOpener, setEditorOpener] = useState<HTMLButtonElement | null>(null);
+  const openEditor = (
+    initial: TransactionEditorInitial,
+    opener: HTMLButtonElement,
+  ) => {
+    setEditorOpener(opener);
+    setEditor(initial);
+  };
   const [obEditor, setObEditor] = useState<Obligation | true | null>(null);
   const [filters, setFilters] = useState<Filters>({});
   const [reportFilters, setReportFilters] = useState<Filters>({});
@@ -438,7 +446,7 @@ function App() {
               obligations={obligations}
               frequent={frequent.slice(0, 5)}
               changeMonth={changeMonth}
-              setEditor={setEditor}
+              setEditor={openEditor}
               setTab={setTab}
               setObEditor={setObEditor}
             />
@@ -450,7 +458,7 @@ function App() {
               filtered={filtered}
               categories={categories}
               sources={sources}
-              setEditor={setEditor}
+              setEditor={openEditor}
             />
           )}
           {tab === "reports" && (
@@ -484,13 +492,11 @@ function App() {
               items={obligations}
               onEdit={setObEditor}
               onRefresh={refresh}
-              onCreateTransaction={(kind, amount, obligationId, title) =>
-                setEditor({
-                  kind,
-                  presetAmount: amount,
-                  presetNote: title,
-                  obligationId,
-                })
+              onCreateTransaction={(kind, amount, obligationId, title, opener) =>
+                openEditor(
+                  { kind, presetAmount: amount, presetNote: title, obligationId },
+                  opener,
+                )
               }
             />
           )}
@@ -501,7 +507,9 @@ function App() {
               sources={sources}
               rows={rows}
               frequent={frequent}
-              onEditFrequent={(row) => setEditor({ kind: row.kind, row })}
+              onEditFrequent={(row, opener) =>
+                openEditor({ kind: row.kind, row }, opener)
+              }
               save={saveSetting}
               refresh={refresh}
               onExport={exportData}
@@ -540,6 +548,7 @@ function App() {
                 : `${editor.kind}-${editor.obligationId || "new"}`
           }
           initial={editor}
+          opener={editorOpener}
           onDuplicate={(row) => setEditor({ kind: row.kind, duplicateOf: row })}
           categories={categories}
           sources={sources}

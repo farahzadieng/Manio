@@ -58,6 +58,7 @@ export function Obligations({
     amount: number,
     obligationId: string,
     title: string,
+    opener: HTMLButtonElement,
   ) => void;
 }) {
   const [filter, setFilter] = useState("pending");
@@ -100,7 +101,8 @@ export function Obligations({
             <ObligationRow item={o} onClick={() => onEdit(o)} />
             <div className="ob-actions">
               <button
-                onClick={async () => {
+                onClick={async (event) => {
+                  const opener = event.currentTarget;
                   const completed = o.status === "pending";
                   await put("obligations", {
                     ...o,
@@ -121,6 +123,7 @@ export function Obligations({
                       o.amountTomans,
                       o.id,
                       o.title,
+                      opener,
                     );
                 }}
               >

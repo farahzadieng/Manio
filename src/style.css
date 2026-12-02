@@ -17,6 +17,7 @@
   --primary: #285646;
   --sage: #dce8de;
   --gold: #c5a36b;
+  --focus-ring: #8b641f;
   --border: #e4e8e1;
   --danger: #a52e2e;
   color-scheme: light;
@@ -26,9 +27,10 @@ html[data-theme="dark"] {
   --surface: #22332a;
   --ink: #f0f4ee;
   --muted: #b3c5b8;
-  --primary: #8fb9a0;
+  --primary: #9cc5ae;
   --sage: #304a3c;
   --gold: #e0c18c;
+  --focus-ring: var(--gold);
   --border: #3e5948;
   --danger: #ff9a95;
   color-scheme: dark;
@@ -69,7 +71,7 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid var(--gold);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
 .app {
@@ -77,7 +79,7 @@ textarea:focus-visible {
   min-height: 100dvh;
   background: var(--bg);
   color: var(--ink);
-  padding-bottom: calc(86px + env(safe-area-inset-bottom));
+  padding-bottom: calc(max(86px, 5.5rem) + env(safe-area-inset-bottom));
 }
 .safe-top {
   height: env(safe-area-inset-top);
@@ -121,11 +123,12 @@ textarea:focus-visible {
 .tabbar {
   position: fixed;
   bottom: 0;
-  left: 0;
-  right: 0;
+  inset-inline: 0;
+  width: min(100%, 760px);
+  margin-inline: auto;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  height: calc(76px + env(safe-area-inset-bottom));
+  min-height: calc(76px + env(safe-area-inset-bottom));
   padding: 6px max(12px, env(safe-area-inset-right))
     calc(6px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   background: var(--surface);
@@ -145,9 +148,16 @@ textarea:focus-visible {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  font-size: 11px;
+  line-height: 1.25;
   font-weight: 600;
-  white-space: nowrap;
+  padding-block: 4px;
+  overflow-wrap: anywhere;
+}
+.tabbar button span {
+  font-size: 0.8125rem;
+}
+.tabbar button svg {
+  flex: none;
 }
 .tabbar button.active {
   color: var(--primary);
@@ -402,7 +412,6 @@ textarea:focus-visible {
 .search input {
   height: 48px;
   border: 0;
-  outline: none;
   background: transparent;
   min-width: 0;
   flex: 1;
@@ -424,7 +433,7 @@ textarea:focus-visible {
   background: var(--surface);
   color: var(--ink);
   border-radius: 11px;
-  min-height: 42px;
+  min-height: 44px;
   padding: 7px 9px;
   font-size: 12px;
 }
@@ -533,7 +542,7 @@ textarea:focus-visible {
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--ink);
-  min-height: 42px;
+  min-height: 44px;
   border-radius: 12px;
   padding: 7px 13px;
   white-space: nowrap;
@@ -754,6 +763,15 @@ textarea:focus-visible {
   padding: 21px 20px calc(22px + env(safe-area-inset-bottom));
   box-shadow: 0 -10px 30px #0002;
 }
+.native-modal {
+  position: fixed;
+  max-width: none;
+  inset: auto 0 0;
+  margin: 0 auto;
+}
+.native-modal::backdrop {
+  background: #0008;
+}
 .modal h2 {
   font-size: 19px;
   margin: 0 0 15px;
@@ -802,7 +820,7 @@ textarea:focus-visible {
 }
 .segment button {
   flex: 1;
-  min-height: 41px;
+  min-height: 44px;
   border: 0;
   background: transparent;
   color: var(--ink);
@@ -852,13 +870,16 @@ textarea:focus-visible {
   display: grid;
   place-items: center;
   min-width: 0;
-  height: 43px;
+  min-height: 44px;
 }
 .calendar-grid button {
   border: 0;
   background: var(--surface);
   color: var(--ink);
   border-radius: 10px;
+}
+.calendar-grid button:focus-visible {
+  outline-offset: -3px;
 }
 .calendar-grid button.selected {
   background: var(--primary);
@@ -884,15 +905,15 @@ textarea:focus-visible {
 }
 @media (min-width: 700px) {
   .tabbar {
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
-    width: 760px;
     border: 1px solid var(--border);
     border-radius: 20px 20px 0 0;
   }
   .modal-backdrop {
     align-items: center;
+  }
+  .native-modal {
+    inset: 0;
+    margin: auto;
   }
   .modal {
     border-radius: 22px;
@@ -916,8 +937,13 @@ textarea:focus-visible {
   .tabbar {
     padding-inline: 4px;
   }
-  .tabbar button {
-    font-size: 10px;
+}
+@media (max-width: 371px) {
+  .calendar {
+    padding-inline: 6px;
+  }
+  .calendar-grid {
+    column-gap: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -960,7 +986,8 @@ textarea:focus-visible {
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-  padding: 14px 44px 14px 14px;
+  padding: 14px;
+  padding-inline-end: 60px;
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--gold);
@@ -989,8 +1016,8 @@ textarea:focus-visible {
   position: absolute;
   top: 8px;
   inset-inline-end: 8px;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border: 0;
   background: transparent;
   color: var(--ink);
@@ -1168,7 +1195,7 @@ textarea:focus-visible {
   max-width: 180px;
 }
 .filters .select-trigger {
-  min-height: 42px;
+  min-height: 44px;
   font-size: 12px;
 }
 .inline-form .custom-select {
@@ -1183,14 +1210,15 @@ textarea:focus-visible {
 .source-palette {
   flex: 1 1 100%;
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
   gap: 8px;
   padding: 8px 0;
 }
 .inline-form .source-palette button {
   width: 100%;
+  max-width: 52px;
   aspect-ratio: 1;
-  min-height: 36px;
+  min-height: 44px;
   border: 3px solid var(--surface);
   border-radius: 12px;
   box-shadow: 0 0 0 1px var(--border);

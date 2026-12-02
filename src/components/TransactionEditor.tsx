@@ -14,6 +14,7 @@ import {
   lastUsedSourceId,
 } from "../lib/domain";
 import { DatePicker } from "./DatePicker";
+import { Modal } from "./Modal";
 import { AmountInput } from "./AmountInput";
 import { formatAmountInput } from "../lib/amount-input";
 const obligationsById = (id: string) => get("obligations", id);
@@ -34,6 +35,7 @@ export function TransactionEditor({
   onClose,
   onSaved,
   onDuplicate,
+  opener,
 }: {
   initial: TransactionEditorInitial;
   categories: Category[];
@@ -42,6 +44,7 @@ export function TransactionEditor({
   onClose: () => void;
   onSaved: () => Promise<void>;
   onDuplicate: (row: Transaction) => void;
+  opener: HTMLButtonElement | null;
 }) {
   const row = initial.row;
   const template = row || initial.duplicateOf;
@@ -72,6 +75,26 @@ export function TransactionEditor({
   const [text, setText] = useState(template?.note || initial.presetNote || "");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const draft = {
+    kind,
+    amountText,
+    categoryId,
+    sourceId,
+    starred,
+    necessity,
+    date,
+    text,
+  };
+  const [original] = useState(draft);
+  const isDirty = Object.entries(draft).some(
+    ([field, value]) => original[field as keyof typeof original] !== value,
+  );
+  const canDiscard = () =>
+    !isDirty ||
+    window.confirm("تغییرات ذخیره نشده‌اند. آن‌ها را کنار بگذارید؟");
+  const dismiss = () => {
+    if (!saving && canDiscard()) onClose();
+  };
   const available = categories.filter(
     (c) => c.transactionKind === kind && (c.active || c.id === categoryId),
   );
@@ -123,170 +146,187 @@ export function TransactionEditor({
     }
   };
   return (
-    <div className="modal-backdrop">
-      <section
-        className="modal editor"
-        role="dialog"
-        aria-modal="true"
-        aria-label={row ? "ویرایش تراکنش" : "ثبت تراکنش"}
-      >
-        <div className="modal-title">
-          <h2>{row ? "ویرایش تراکنش" : "ثبت تراکنش"}</h2>
-          <button className="icon-button" onClick={onClose} aria-label="بستن">
-            <X />
-          </button>
-        </div>
-        <div className="segment">
-          <button
-            className={kind === "expense" ? "selected" : ""}
-            onClick={() => {
-              setKind("expense");
-              setCategoryId("");
-            }}
-          >
-            هزینه
-          </button>
-          <button
-            className={kind === "income" ? "selected" : ""}
-            onClick={() => {
-              setKind("income");
-              setCategoryId("");
-            }}
-          >
-            درآمد
-          </button>
-        </div>
-        <label>
-          مبلغ (تومان)
-          <AmountInput
-            autoFocus
-            value={amountText}
-            onChange={setAmountText}
-            placeholder="مثلاً ۱۲۵٬۰۰۰"
-          />
-        </label>
-        <div className="editor-select-field">
-          <span>دسته</span>
-          <Select
-            aria-label="دسته"
-            value={categoryId}
-            onChange={(e) => {
-              setCategoryId(e.target.value);
-              setNecessity(
-                categories.find((c) => c.id === e.target.value)
-                  ?.defaultNecessity || "necessary",
-              );
-            }}
-          >
-            <option value="">انتخاب کنید</option>
-            {available.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.emoji} {c.name}
+    <Modal
+      className="editor"
+      label={row ? "ویرایش تراکنش" : "ثبت تراکنش"}
+      initialFocus=".amount-input"
+      opener={opener}
+      onDismiss={dismiss}
+    >
+      <div className="modal-title">
+        <h2>{row ? "ویرایش تراکنش" : "ثبت تراکنش"}</h2>
+        <button
+          className="icon-button"
+          onClick={dismiss}
+          disabled={saving}
+          aria-label="بستن"
+        >
+          <X />
+        </button>
+      </div>
+      <div className="segment">
+        <button
+          className={kind === "expense" ? "selected" : ""}
+          aria-pressed={kind === "expense"}
+          onClick={() => {
+            setKind("expense");
+            setCategoryId("");
+          }}
+        >
+          هزینه
+        </button>
+        <button
+          className={kind === "income" ? "selected" : ""}
+          aria-pressed={kind === "income"}
+          onClick={() => {
+            setKind("income");
+            setCategoryId("");
+          }}
+        >
+          درآمد
+        </button>
+      </div>
+      <label>
+        مبلغ (تومان)
+        <AmountInput
+          value={amountText}
+          onChange={setAmountText}
+          placeholder="مثلاً ۱۲۵٬۰۰۰"
+        />
+      </label>
+      <div className="editor-select-field">
+        <span>دسته</span>
+        <Select
+          aria-label="دسته"
+          value={categoryId}
+          onChange={(e) => {
+            setCategoryId(e.target.value);
+            setNecessity(
+              categories.find((c) => c.id === e.target.value)
+                ?.defaultNecessity || "necessary",
+            );
+          }}
+        >
+          <option value="">انتخاب کنید</option>
+          {available.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.emoji} {c.name}
+            </option>
+          ))}
+        </Select>
+      </div>
+      <div className="editor-select-field">
+        <span>
+          {kind === "expense" ? "منبع پرداخت" : "دریافت در (اختیاری)"}
+        </span>
+        <Select
+          aria-label={
+            kind === "expense" ? "منبع پرداخت" : "دریافت در (اختیاری)"
+          }
+          value={sourceId}
+          onChange={(e) => setSourceId(e.target.value)}
+        >
+          <option value="">بدون منبع</option>
+          {sources
+            .filter((s) => s.active || s.id === sourceId)
+            .map((s) => (
+              <option key={s.id} value={s.id} data-color={s.color}>
+                {s.name}
               </option>
             ))}
-          </Select>
-        </div>
+        </Select>
+      </div>
+      {kind === "expense" && (
         <div className="editor-select-field">
-          <span>{kind === "expense" ? "منبع پرداخت" : "دریافت در (اختیاری)"}</span>
+          <span>ضرورت</span>
           <Select
-            aria-label={kind === "expense" ? "منبع پرداخت" : "دریافت در (اختیاری)"}
-            value={sourceId}
-            onChange={(e) => setSourceId(e.target.value)}
+            aria-label="ضرورت"
+            value={necessity}
+            onChange={(e) => setNecessity(e.target.value as typeof necessity)}
           >
-            <option value="">بدون منبع</option>
-            {sources
-              .filter((s) => s.active || s.id === sourceId)
-              .map((s) => (
-                <option key={s.id} value={s.id} data-color={s.color}>
-                  {s.name}
-                </option>
-              ))}
+            <option value="necessary">ضروری</option>
+            <option value="nonessential">غیرضروری</option>
           </Select>
         </div>
-        {kind === "expense" && (
-          <div className="editor-select-field">
-            <span>ضرورت</span>
-            <Select
-              aria-label="ضرورت"
-              value={necessity}
-              onChange={(e) => setNecessity(e.target.value as typeof necessity)}
-            >
-              <option value="necessary">ضروری</option>
-              <option value="nonessential">غیرضروری</option>
-            </Select>
-          </div>
-        )}
-        <button
-          type="button"
-          className={`favorite-toggle${starred ? " active" : ""}`}
-          aria-pressed={starred}
-          onClick={() => setStarred((value) => !value)}
-        >
-          <Star size={19} fill={starred ? "currentColor" : "none"} />
-          {starred
-            ? "ذخیره‌شده در تراکنش‌های پرتکرار"
-            : "افزودن به تراکنش‌های پرتکرار"}
-        </button>
-        <label>
-          تاریخ
-          <div className="segment">
-            <button
-              className={date === localISO() ? "selected" : ""}
-              onClick={() => setDate(localISO())}
-            >
-              امروز
-            </button>
-            <button
-              className={date === yesterday() ? "selected" : ""}
-              onClick={() => setDate(yesterday())}
-            >
-              دیروز
-            </button>
-          </div>
-        </label>
+      )}
+      <button
+        type="button"
+        className={`favorite-toggle${starred ? " active" : ""}`}
+        aria-pressed={starred}
+        onClick={() => setStarred((value) => !value)}
+      >
+        <Star size={19} fill={starred ? "currentColor" : "none"} />
+        {starred
+          ? "ذخیره‌شده در تراکنش‌های پرتکرار"
+          : "افزودن به تراکنش‌های پرتکرار"}
+      </button>
+      <div className="editor-select-field">
+        <span>تاریخ</span>
+        <div className="segment" role="group" aria-label="تاریخ">
+          <button
+            className={date === localISO() ? "selected" : ""}
+            aria-pressed={date === localISO()}
+            onClick={() => setDate(localISO())}
+          >
+            امروز
+          </button>
+          <button
+            className={date === yesterday() ? "selected" : ""}
+            aria-pressed={date === yesterday()}
+            onClick={() => setDate(yesterday())}
+          >
+            دیروز
+          </button>
+        </div>
         <DatePicker value={date} onChange={setDate} label="انتخاب تاریخ" />
-        <label>
-          {kind === "expense" ? "توضیحات و علت هزینه" : "توضیحات (اختیاری)"}
-          <textarea
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            maxLength={1000}
-            placeholder={
-              kind === "expense"
-                ? "مثلاً تاکسی گرفتم چون تا دیروقت سر کار بودم و خسته شدم"
-                : "توضیح این درآمد"
-            }
-            rows={2}
-          />
-          <small>{persianNumber([...text].length)} / ۱٬۰۰۰</small>
-        </label>
-        {error && (
-          <p role="alert" className="error">
-            {error}
-          </p>
-        )}
-        <button className="primary full" disabled={saving} onClick={save}>
-          {saving ? "در حال ذخیره…" : "ذخیره تراکنش"}
-        </button>
-        {row && (
-          <div className="edit-actions">
-            <button onClick={() => onDuplicate(row)}>
-              <Copy size={17} /> تکرار برای امروز
-            </button>
-            <button
-              className="danger"
-              onClick={async () => {
-                if (confirm("این تراکنش حذف شود؟")) {
-                  await remove("transactions", row.id);
-                  await onSaved();
-                }
-              }}
-            >
-              <Trash2 size={17} /> حذف
-            </button>
-          </div>
-        )}
-      </section>
-    </div>
+      </div>
+      <label>
+        {kind === "expense" ? "توضیحات و علت هزینه" : "توضیحات (اختیاری)"}
+        <textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          maxLength={1000}
+          placeholder={
+            kind === "expense"
+              ? "مثلاً تاکسی گرفتم چون تا دیروقت سر کار بودم و خسته شدم"
+              : "توضیح این درآمد"
+          }
+          rows={2}
+        />
+        <small>{persianNumber([...text].length)} / ۱٬۰۰۰</small>
+      </label>
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+      <button className="primary full" disabled={saving} onClick={save}>
+        {saving ? "در حال ذخیره…" : "ذخیره تراکنش"}
+      </button>
+      {row && (
+        <div className="edit-actions">
+          <button
+            disabled={saving}
+            onClick={() => {
+              if (canDiscard()) onDuplicate(row);
+            }}
+          >
+            <Copy size={17} /> تکرار برای امروز
+          </button>
+          <button
+            className="danger"
+            disabled={saving}
+            onClick={async () => {
+              if (confirm("این تراکنش حذف شود؟")) {
+                await remove("transactions", row.id);
+                await onSaved();
+              }
+            }}
+          >
+            <Trash2 size={17} /> حذف
+          </button>
+        </div>
+      )}
+    </Modal>
   );
 }

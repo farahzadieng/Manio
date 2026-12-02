@@ -28,7 +28,7 @@ export function HomeScreen({
   obligations: Obligation[];
   frequent: Transaction[];
   changeMonth: (delta: number) => void;
-  setEditor: (value: TransactionEditorInitial) => void;
+  setEditor: (value: TransactionEditorInitial, opener: HTMLButtonElement) => void;
   setTab: (value: Tab) => void;
   setObEditor: (value: Obligation) => void;
 }) {
@@ -58,12 +58,12 @@ export function HomeScreen({
       </section>
       <button
         className="primary full add-main"
-        onClick={() => setEditor({ kind: "expense" })}
+        onClick={(event) => setEditor({ kind: "expense" }, event.currentTarget)}
       >
         <Plus /> ثبت هزینه
       </button>
       <div className="quick">
-        <button onClick={() => setEditor({ kind: "income" })}>
+        <button onClick={(event) => setEditor({ kind: "income" }, event.currentTarget)}>
           + ثبت درآمد
         </button>
         <button onClick={() => setTab("reports")}>دیدن گزارش‌ها ←</button>
@@ -72,7 +72,7 @@ export function HomeScreen({
       {rows.length ? (
         <TransactionList
           items={filterTransactions(rows, {}).slice(0, 5)}
-          onSelect={(row) => setEditor({ kind: row.kind, row })}
+          onSelect={(row, opener) => setEditor({ kind: row.kind, row }, opener)}
         />
       ) : (
         <Empty
@@ -87,7 +87,7 @@ export function HomeScreen({
             {frequent.map((f) => (
               <button
                 key={f.id}
-                onClick={() => setEditor({ kind: f.kind, duplicateOf: f })}
+                onClick={(event) => setEditor({ kind: f.kind, duplicateOf: f }, event.currentTarget)}
                 aria-label={`ثبت دوباره ${f.categoryName}، ${money(f.amountTomans)}`}
               >
                 <Star size={15} fill="currentColor" /> {f.categoryEmoji}{" "}

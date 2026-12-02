@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Modal } from "./Modal";
 import { jalaaliMonthLength } from "jalaali-js";
 import { fromJalali, jalali, localISO, persianNumber } from "../lib/domain";
 const months = [
@@ -24,7 +25,8 @@ export function DatePicker({
   onChange: (v: string) => void;
   label?: string;
 }) {
-  const [open, setOpen] = useState(false);
+  const [opener, setOpener] = useState<HTMLButtonElement | null>(null);
+  const close = () => setOpener(null);
   const [view, setView] = useState(() => jalali(value || localISO()));
   const selected = jalali(value || localISO());
   const move = (delta: number) =>
@@ -45,92 +47,74 @@ export function DatePicker({
     `${fromJalali(view.jy, view.jm, 1)}T12:00:00`,
   ).getDay();
   const offset = (first + 1) % 7;
+  const isSelected = (day: number) =>
+    selected.jy === view.jy && selected.jm === view.jm && selected.jd === day;
   return (
     <>
       <button
         type="button"
         className="field date-trigger"
-        onClick={() => {
+        aria-haspopup="dialog"
+        aria-expanded={opener !== null}
+        onClick={(event) => {
           setView(jalali(value || localISO()));
-          setOpen(true);
+          setOpener(event.currentTarget);
         }}
         aria-label={`${label}: ${persianNumber(selected.jy)}/${persianNumber(selected.jm)}/${persianNumber(selected.jd)}`}
       >
         {label}: {persianNumber(selected.jd)} {months[selected.jm - 1]}{" "}
         {persianNumber(selected.jy)}
       </button>
-      {open && (
-        <div
-          className="modal-backdrop"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setOpen(false);
-          }}
+      {opener && (
+        <Modal
+          className="calendar"
+          label="انتخاب تاریخ شمسی"
+          initialFocus=".calendar-grid button.selected"
+          opener={opener}
+          dismissOnBackdrop
+          onDismiss={close}
         >
-          <section
-            className="modal calendar"
-            role="dialog"
-            aria-modal="true"
-            aria-label="انتخاب تاریخ شمسی"
-          >
-            <header className="calendar-head">
-              <button
-                type="button"
-                onClick={() => move(-1)}
-                aria-label="ماه قبل"
-              >
-                ‹
-              </button>
-              <strong>
-                {months[view.jm - 1]} {persianNumber(view.jy)}
-              </strong>
-              <button
-                type="button"
-                onClick={() => move(1)}
-                aria-label="ماه بعد"
-              >
-                ›
-              </button>
-            </header>
-            <div className="calendar-grid">
-              {["ش", "ی", "د", "س", "چ", "پ", "ج"].map((x) => (
-                <span key={x}>{x}</span>
-              ))}
-              {Array.from({ length: offset }, (_, i) => (
-                <span key={`e${i}`} />
-              ))}
-              {Array.from(
-                { length: jalaaliMonthLength(view.jy, view.jm) },
-                (_, i) => (
-                  <button
-                    type="button"
-                    key={i}
-                    className={
-                      selected.jy === view.jy &&
-                      selected.jm === view.jm &&
-                      selected.jd === i + 1
-                        ? "selected"
-                        : ""
-                    }
-                    onClick={() => {
-                      onChange(fromJalali(view.jy, view.jm, i + 1));
-                      setOpen(false);
-                    }}
-                    aria-label={`${persianNumber(i + 1)} ${months[view.jm - 1]}`}
-                  >
-                    {persianNumber(i + 1)}
-                  </button>
-                ),
-              )}
-            </div>
-            <button
-              type="button"
-              className="secondary full"
-              onClick={() => setOpen(false)}
-            >
-              انصراف
+          <header className="calendar-head">
+            <button type="button" onClick={() => move(-1)} aria-label="ماه قبل">
+              ‹
             </button>
-          </section>
-        </div>
+            <strong>
+              {months[view.jm - 1]} {persianNumber(view.jy)}
+            </strong>
+            <button type="button" onClick={() => move(1)} aria-label="ماه بعد">
+              ›
+            </button>
+          </header>
+          <div className="calendar-grid">
+            {["ش", "ی", "د", "س", "چ", "پ", "ج"].map((x) => (
+              <span key={x}>{x}</span>
+            ))}
+            {Array.from({ length: offset }, (_, i) => (
+              <span key={`e${i}`} />
+            ))}
+            {Array.from(
+              { length: jalaaliMonthLength(view.jy, view.jm) },
+              (_, i) => (
+                <button
+                  type="button"
+                  key={i}
+                  className={isSelected(i + 1) ? "selected" : ""}
+                  aria-pressed={isSelected(i + 1)}
+                  onClick={() => {
+                    onChange(fromJalali(view.jy, view.jm, i + 1));
+                    close();
+                  }}
+                  aria-label={`${persianNumber(i + 1)} ${months[view.jm - 1]}`}
+                >
+                  {persianNumber(i + 1)}
+                </button>
+              ),
+            )}
+          </div>
+          <button type="button" className="secondary full" onClick={close}>
+            انصراف
+          </button>
+        </Modal>
       )}
     </>
   );

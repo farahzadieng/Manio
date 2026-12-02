@@ -165,6 +165,7 @@ test("editable fields have iPhone-safe text size and obligations group amounts",
         .map((element) => element.outerHTML),
     );
   expect(undersizedEditorFields).toEqual([]);
+  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "بستن", exact: true }).click();
   await page.getByRole("button", { name: "تراکنش‌ها", exact: true }).click();
   const undersizedSearchFields = await page
@@ -421,4 +422,75 @@ test("custom API sends OpenAI-compatible analysis and saves the response", async
   await page.getByRole("button", { name: "گزارش‌ها", exact: true }).click();
   await page.getByRole("button", { name: "تحلیل با API سفارشی" }).click();
   await expect(page.getByText("تحلیل از API سفارشی", { exact: true })).toBeVisible();
+});
+
+test("transaction and calendar keep keyboard focus and protect an unsaved draft", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "دیدن داده‌های نمونه" }).click();
+  const opener = page.getByRole("button", { name: "ثبت هزینه", exact: true });
+  await opener.click();
+  const editor = page.getByRole("dialog", { name: "ثبت تراکنش" });
+  const amount = editor.getByLabel("مبلغ (تومان)");
+  await expect(amount).toBeFocused();
+
+  const category = editor.getByRole("button", { name: "دسته", exact: true });
+  await category.focus();
+  await page.keyboard.press("Enter");
+  await expect(editor.getByRole("listbox", { name: "دسته" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(editor.getByRole("listbox", { name: "دسته" })).toBeHidden();
+  await expect(editor).toBeVisible();
+
+  const date = editor.getByRole("button", { name: /انتخاب تاریخ/ });
+  await date.click();
+  const calendar = page.getByRole("dialog", { name: "انتخاب تاریخ شمسی" });
+  const selectedDay = calendar.getByRole("button", { pressed: true });
+  await expect(selectedDay).toBeFocused();
+  const dayBounds = await selectedDay.boundingBox();
+  expect(dayBounds?.width).toBeGreaterThanOrEqual(44);
+  expect(dayBounds?.height).toBeGreaterThanOrEqual(44);
+  await page.keyboard.press("Escape");
+  await expect(calendar).toBeHidden();
+  await expect(date).toBeFocused();
+
+  await editor.getByRole("button", { name: "ذخیره تراکنش" }).focus();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  expect(
+    await editor.evaluate((dialog) => dialog.contains(document.activeElement)),
+  ).toBe(true);
+
+  await amount.fill("12345");
+  page.once("dialog", async (dialog) => {
+    expect(dialog.message()).toContain("تغییرات ذخیره نشده‌اند");
+    await dialog.dismiss();
+  });
+  await page.keyboard.press("Escape");
+  await expect(amount).toHaveValue("۱۲٬۳۴۵");
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await editor.getByRole("button", { name: "بستن", exact: true }).click();
+  await expect(editor).toBeHidden();
+  await expect(opener).toBeFocused();
+});
+
+test("all four bottom tabs fit at narrow and intermediate widths", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "دیدن داده‌های نمونه" }).click();
+  const tabbar = page.getByRole("navigation", { name: "ناوبری اصلی" });
+  await expect(tabbar).toBeVisible();
+  for (const width of [320, 390, 700, 740]) {
+    await page.setViewportSize({ width, height: 844 });
+    const tabs = await tabbar.getByRole("button").evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const { left, right, width, height } = button.getBoundingClientRect();
+        return left >= 0 && right <= innerWidth && width >= 44 && height >= 44;
+      }),
+    );
+    expect(tabs, `tab bounds at ${width}px`).toEqual([true, true, true, true]);
+  }
 });
