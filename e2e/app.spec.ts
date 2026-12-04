@@ -500,3 +500,50 @@ test("all four bottom tabs fit at narrow and intermediate widths", async ({ page
     expect(tabs, `tab bounds at ${width}px`).toEqual([true, true, true, true]);
   }
 });
+
+test("settings type menus fit their cards and allow adding an income category", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByRole("button", { name: "شروع با دفتر خالی" }).click();
+  await page.getByRole("button", { name: "تنظیمات" }).click();
+
+  const categoryName = page.getByRole("textbox", { name: "نام دسته تازه" });
+  await categoryName.fill("درآمد آزمایشی");
+
+  for (const name of ["نوع دسته", "نوع منبع"]) {
+    const trigger = page.getByRole("button", { name, exact: true });
+    await trigger.click();
+    const menu = page.getByRole("listbox", { name, exact: true });
+    const options = menu.getByRole("option");
+    expect(await options.count()).toBeGreaterThan(1);
+    for (const option of await options.all()) {
+      const fitsCard = await option.evaluate((element) => {
+        const bounds = element.getBoundingClientRect();
+        const card = element.closest(".settings-card")!.getBoundingClientRect();
+        return (
+          bounds.left >= card.left &&
+          bounds.right <= card.right &&
+          bounds.top >= card.top &&
+          bounds.bottom <= card.bottom
+        );
+      });
+      expect(fitsCard, name).toBe(true);
+    }
+    await menu
+      .getByRole("option", { name: name === "نوع دسته" ? "درآمد" : "دیگر" })
+      .click();
+    await expect(menu).toBeHidden();
+    await expect(trigger).toBeFocused();
+  }
+
+  await categoryName
+    .locator("..")
+    .getByRole("button", { name: "افزودن", exact: true })
+    .click();
+  await page.getByRole("button", { name: "بازگشت به خانه" }).click();
+  await page.getByRole("button", { name: "+ ثبت درآمد", exact: true }).click();
+  await chooseOption(page, "دسته", "🧾 درآمد آزمایشی");
+});

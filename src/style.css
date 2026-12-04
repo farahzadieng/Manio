@@ -1204,6 +1204,15 @@ textarea:focus-visible {
 .inline-form .select-trigger {
   background: var(--bg);
 }
+.inline-form:has(.select-menu) {
+  align-items: flex-start;
+}
+/* Keep settings menus in the card layout so its overflow cannot clip them. */
+.inline-form .select-menu {
+  position: static;
+  width: 100%;
+  margin-block-start: 6px;
+}
 .editor-select-field .custom-select {
   margin-top: 7px;
 }
