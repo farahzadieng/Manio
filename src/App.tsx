@@ -7,6 +7,7 @@ import {
   Settings as SettingsIcon,
   ArrowRight,
   ChevronLeft,
+  RefreshCw,
   X,
 } from "lucide-react";
 import { registerSW } from "virtual:pwa-register";
@@ -385,9 +386,10 @@ function App() {
   if (!settings?.onboarded)
     return (
       <main className="onboard">
-        <div className="brand-mark">
+        <picture className="brand-mark">
+          <source media="(prefers-color-scheme: dark)" srcSet="/icons/manio-fullbleed-dark-192.png" />
           <img src="/icons/manio-fullbleed-192.png" alt="نشان مانیو" />
-        </div>
+        </picture>
         <span className="eyebrow">دفتر شخصی شما</span>
         <h1>
           خرج‌ها را
@@ -610,10 +612,16 @@ function App() {
         </div>
       )}
       {needRefresh && !editor && !obEditor && (
-        <div className="update-banner">
-          نسخه تازه آماده است. پس از ذخیره فرم‌ها به‌روزرسانی کنید.{" "}
-          <button onClick={() => updateSW?.(true)}>به‌روزرسانی</button>
-        </div>
+        <aside className="toast update-banner" role="status">
+          <RefreshCw className="toast-symbol" aria-hidden="true" />
+          <div>
+            <strong>نسخهٔ تازه آماده است</strong>
+            <p>پس از ذخیرهٔ فرم‌ها، برنامه را به‌روزرسانی کنید.</p>
+          </div>
+          <button className="toast-action" onClick={() => updateSW?.(true)}>
+            به‌روزرسانی
+          </button>
+        </aside>
       )}
       {showBackupToast &&
         !needRefresh &&

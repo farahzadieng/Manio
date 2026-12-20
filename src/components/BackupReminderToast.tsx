@@ -1,4 +1,4 @@
-import { Download, X } from "lucide-react";
+import { Download, X, ShieldCheck } from "lucide-react";
 
 export function BackupReminderToast({
   onExport,
@@ -8,12 +8,17 @@ export function BackupReminderToast({
   onDismiss: () => void;
 }) {
   return (
-    <aside className="backup-toast" role="status" aria-label="یادآوری پشتیبان">
+    <aside
+      className="toast backup-toast"
+      role="status"
+      aria-label="یادآوری پشتیبان"
+    >
+      <ShieldCheck className="toast-symbol" aria-hidden="true" />
       <div>
         <strong>وقت پشتیبان‌گیری است</strong>
-        <p>برای نگهداری داده‌ها، پشتیبان این ماه را دریافت کنید.</p>
+        <p>نسخهٔ پشتیبان این ماه را دریافت کنید.</p>
       </div>
-      <button className="backup-toast-action" onClick={onExport}>
+      <button className="toast-action" onClick={onExport}>
         <Download size={17} /> دریافت پشتیبان
       </button>
       <button
