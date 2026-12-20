@@ -81,8 +81,14 @@ test("mobile layout has no horizontal overflow", async ({ page }) => {
   ).toBeGreaterThanOrEqual(26);
   for (const name of ["خانه", "تراکنش‌ها", "گزارش‌ها", "تعهدات"]) {
     await page.getByRole("button", { name, exact: true }).last().click();
+    await expect(page.locator(".topbar h1")).toHaveText(name);
+    await expect(page.locator(".topbar h1")).toHaveCSS("font-family", /Hasti/);
     const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth > innerWidth,
+      () => {
+        const content = document.querySelector("main")!;
+        return document.documentElement.scrollWidth > innerWidth ||
+          content.scrollWidth > content.clientWidth;
+      },
     );
     expect(overflow, `${name} overflow`).toBe(false);
     await expect(page.locator(".tabbar")).toBeInViewport();
@@ -273,7 +279,7 @@ test("monthly backup toast appears once and can be dismissed", async ({
     await toast.evaluate(
       (element) => getComputedStyle(element).backgroundColor,
     ),
-  ).toBe("rgb(34, 51, 42)");
+  ).toBe("rgb(25, 30, 48)");
   await toast.getByRole("button", { name: "بستن یادآوری" }).click();
   await expect(toast).not.toBeVisible();
   await page.reload();

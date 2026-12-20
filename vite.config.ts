@@ -9,8 +9,8 @@ const manifest = {
   dir: "rtl",
   start_url: "/",
   display: "standalone",
-  background_color: "#F8F6F1",
-  theme_color: "#F8F6F1",
+  background_color: "#F3F6FF",
+  theme_color: "#F3F6FF",
   icons: [
     {
       src: "/icons/manio-fullbleed-192.png",
@@ -39,6 +39,8 @@ export default defineConfig({
           fileName: "manifest-dark.webmanifest",
           source: JSON.stringify({
             ...manifest,
+            background_color: "#10142A",
+            theme_color: "#10142A",
             icons: manifest.icons.map((icon) => ({
               ...icon,
               src: icon.src.replace("fullbleed-", "fullbleed-dark-"),
@@ -61,7 +63,7 @@ export default defineConfig({
       workbox: {
         navigateFallback: "/index.html",
         globPatterns: [
-          "**/*.{js,css,html,svg,woff2}",
+          "**/*.{js,css,html,svg,woff2,otf}",
           "manifest-dark.webmanifest",
         ],
         runtimeCaching: [],

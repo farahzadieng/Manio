@@ -1,6 +1,6 @@
 import { Select } from "./Select";
 import { useState } from "react";
-import { Download, Upload, Sun, Moon, Monitor, RefreshCw } from "lucide-react";
+import { Database, Sparkles, Star, Tags, Wallet, RotateCcw, FlaskConical, Download, Upload, Sun, Moon, Monitor, RefreshCw } from "lucide-react";
 import { version as packageVersion } from "../../package.json";
 import { get, put, reset, initialize } from "../lib/db";
 import {
@@ -89,7 +89,7 @@ export function SettingsScreen({
     useState<Category["defaultNecessity"]>("necessary");
   return (
     <>
-      <Section title="نمایش" />
+      <Section title="نمایش" icon={Sun} />
       <div className="settings-card">
         <span>پوسته</span>
         <div className="chips">
@@ -111,7 +111,7 @@ export function SettingsScreen({
           ))}
         </div>
       </div>
-      <Section title="به‌روزرسانی برنامه" />
+      <Section title="به‌روزرسانی برنامه" icon={RefreshCw} />
       <div className="settings-card stack">
         <span>
           نسخه برنامه:{" "}
@@ -129,7 +129,7 @@ export function SettingsScreen({
         </button>
         {updateMessage && <small role="status">{updateMessage}</small>}
       </div>
-      <Section title="هوش مصنوعی" />
+      <Section title="هوش مصنوعی" icon={Sparkles} />
       <form
         className="settings-card stack"
         onChange={() => {
@@ -238,7 +238,7 @@ export function SettingsScreen({
         {apiMessage && <small role="status">{apiMessage}</small>}
         <small>کلیدها روی همین دستگاه ذخیره می‌شوند و در فایل پشتیبان قرار نمی‌گیرند.</small>
       </form>
-      <Section title="تراکنش‌های پرتکرار" />
+      <Section title="تراکنش‌های پرتکرار" icon={Star} />
       <div className="settings-card">
         {!frequent.length && <small>هنوز تراکنش پرتکراری ثبت نشده است.</small>}
         {frequent.map((row) => (
@@ -279,7 +279,7 @@ export function SettingsScreen({
         ))}
         {frequentError && <small className="error" role="alert">{frequentError}</small>}
       </div>
-      <Section title="دسته‌ها" />
+      <Section title="دسته‌ها" icon={Tags} />
       <div className="settings-card">
         {categories.map((c) => (
           <div className="manage-row" key={c.id}>
@@ -400,7 +400,7 @@ export function SettingsScreen({
           )}
         </div>
       </div>
-      <Section title="منابع پرداخت" />
+      <Section title="منابع پرداخت" icon={Wallet} />
       <div className="settings-card">
         {sources.map((s) => (
           <div className="manage-row" key={s.id}>
@@ -510,7 +510,7 @@ export function SettingsScreen({
           )}
         </div>
       </div>
-      <Section title="داده‌های من" />
+      <Section title="داده‌های من" icon={Database} />
       <div className="settings-card stack">
         <button onClick={onExport}>
           <Download size={18} /> دریافت پشتیبان JSON
@@ -542,7 +542,7 @@ export function SettingsScreen({
           پشتیبان بگیرید.
         </small>
       </div>
-      <Section title="داده‌های نمونه" />
+      <Section title="داده‌های نمونه" icon={FlaskConical} />
       <div className="settings-card">
         <p className="muted">
           بارگذاری نمونه، داده‌های فعلی این دستگاه را جایگزین می‌کند. ابتدا
@@ -562,7 +562,7 @@ export function SettingsScreen({
           {settings.demo ? "بارگذاری دوباره نمونه" : "بارگذاری داده‌های نمونه"}
         </button>
       </div>
-      <Section title="شروع دوباره" />
+      <Section title="شروع دوباره" icon={RotateCcw} />
       <button className="danger settings-reset" onClick={onReset}>
         حذف همه داده‌های محلی
       </button>

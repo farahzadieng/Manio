@@ -1,17 +1,23 @@
+import type { LucideIcon } from "lucide-react";
 import type { Transaction } from "../lib/domain";
-import { money } from "../lib/domain";
+import { persianNumber } from "../lib/domain";
 const necessityLabel = (v: string | null) =>
   v === "necessary" ? "ضروری" : v === "nonessential" ? "غیرضروری" : "";
 export function Section({
   title,
+  icon: Icon,
   action,
 }: {
   title: string;
+  icon?: LucideIcon;
   action?: () => void;
 }) {
   return (
     <div className="section-title">
-      <h2>{title}</h2>
+      <h2>
+        {Icon && <Icon aria-hidden="true" size={22} />}
+        {title}
+      </h2>
       {action && <button onClick={action}>همه ←</button>}
     </div>
   );
@@ -53,7 +59,7 @@ export function TransactionList({
           </span>
           <strong className={t.kind === "income" ? "income" : ""} dir="ltr">
             {t.kind === "income" ? "+" : "−"}
-            {money(t.amountTomans)}
+            {persianNumber(t.amountTomans)} <small>تومان</small>
           </strong>
         </button>
       ))}

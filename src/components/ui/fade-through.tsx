@@ -36,13 +36,13 @@ export default function FadeThrough({ pageKey, children }: FadeThroughProps) {
               ? { opacity: 1, transition: { duration: 0 } }
               : {
                   opacity: 0,
-                  transition: { duration: 0.32, ease: EXIT_EASE },
+                  transition: { duration: 0.12, ease: EXIT_EASE },
                 }
           }
           transition={
             reduceMotion
               ? { duration: 0 }
-              : { duration: 0.56, ease: ENTER_EASE }
+              : { duration: 0.22, ease: ENTER_EASE }
           }
         >
           {children}

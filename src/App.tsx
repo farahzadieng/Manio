@@ -208,7 +208,7 @@ function App() {
       document.documentElement.dataset.theme = theme;
       document
         .querySelector('meta[name="theme-color"]')
-        ?.setAttribute("content", theme === "dark" ? "#15211C" : "#F8F6F1");
+        ?.setAttribute("content", theme === "dark" ? "#10142A" : "#F3F6FF");
       document
         .querySelector<HTMLLinkElement>('link[rel="icon"]')
         ?.setAttribute(
@@ -418,7 +418,6 @@ function App() {
       <FadeThrough pageKey={tab}>
         <header className="topbar">
           <div>
-            <span className="eyebrow">مانیو · دفتر خرج شخصی</span>
             <h1>{labels[tab]}</h1>
           </div>
           <button
@@ -429,7 +428,7 @@ function App() {
             {tab === "settings" ? <ArrowRight /> : <SettingsIcon />}
           </button>
         </header>
-        <main className="content fade-through-page">
+        <main className="content fade-through-page" data-page={tab}>
           {error && (
             <div className="error notice" role="alert">
               {error}
@@ -440,6 +439,7 @@ function App() {
           )}
           {tab === "home" && (
             <HomeScreen
+              monthly={monthly}
               selectedRange={selectedRange}
               summary={summary}
               rows={rows}

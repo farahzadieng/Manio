@@ -1,6 +1,6 @@
 import { Select } from "./Select";
 import { useState } from "react";
-import { Plus, X } from "lucide-react";
+import { Plus, X, CalendarClock, CircleCheck, AlarmClock } from "lucide-react";
 import { put, remove, atomicReplace } from "../lib/db";
 import {
   type Obligation,
@@ -21,6 +21,9 @@ export function ObligationRow({
   item: Obligation;
   onClick: () => void;
 }) {
+  const completed = item.status === "completed";
+  const late = !completed && item.dueDate < localISO();
+  const Icon = completed ? CircleCheck : late ? AlarmClock : CalendarClock;
   const type = {
     debt: "بدهی",
     receivable: "طلب",
@@ -29,7 +32,15 @@ export function ObligationRow({
   }[item.type];
   return (
     <button className="ob-row" onClick={onClick}>
-      <span className="ob-dot" />
+      <span
+        className="ob-dot"
+        data-state={completed ? "done" : late ? "late" : "pending"}
+      >
+        <Icon
+          size={20}
+          aria-label={completed ? "انجام‌شده" : late ? "سررسید گذشته" : "در انتظار"}
+        />
+      </span>
       <span>
         <strong>{item.title}</strong>
         <small>
