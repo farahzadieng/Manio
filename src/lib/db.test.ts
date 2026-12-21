@@ -1,6 +1,15 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, it, expect } from "vitest";
-import { closeForTests, initialize, get, put, all, reset, db } from "./db";
+import {
+  closeForTests,
+  initialize,
+  get,
+  put,
+  all,
+  remove,
+  reset,
+  db,
+} from "./db";
 import { exportBackup, validateBackup, importBackup } from "./backup";
 import { seedDemo } from "./demo";
 beforeEach(async () => {
@@ -170,14 +179,56 @@ describe("storage and backup", () => {
   it("round trips and rejects malformed references before mutation", async () => {
     await seedDemo();
     const b = await exportBackup();
-    expect(
-      validateBackup(JSON.parse(JSON.stringify(b))).data.transactions,
-    ).toHaveLength(b.data.transactions.length);
+    const roundTrip = validateBackup(JSON.parse(JSON.stringify(b)));
+    expect(roundTrip.data.transactions).toEqual(b.data.transactions);
+    expect(roundTrip.data.recurrenceRules).toEqual(b.data.recurrenceRules);
+    expect(roundTrip.data.obligations).toEqual(b.data.obligations);
     const invalid = structuredClone(b);
     invalid.data.transactions[0].categoryId = crypto.randomUUID();
     await expect(importBackup(invalid, "replace")).rejects.toThrow();
     expect(await all("transactions")).toHaveLength(b.data.transactions.length);
   });
+  it.each(["replace", "merge"] as const)(
+    "restores a legacy backup with a deleted recurrence template in %s mode",
+    async (mode) => {
+      await seedDemo();
+      const beforeDeletion = await exportBackup();
+      const [rule] = beforeDeletion.data.recurrenceRules;
+      const template = beforeDeletion.data.obligations.find(
+        (obligation) => obligation.id === rule.templateId,
+      )!;
+      const occurrence = {
+        ...template,
+        id: crypto.randomUUID(),
+        dueDate: "2026-11-19",
+      };
+      await put("obligations", occurrence);
+      await remove("obligations", template.id);
+
+      const exported = validateBackup(
+        JSON.parse(JSON.stringify(await exportBackup())),
+      );
+      expect(exported.data.recurrenceRules).toEqual([]);
+      expect(exported.data.obligations).toContainEqual({
+        ...occurrence,
+        recurrenceRuleId: null,
+      });
+      expect(await get("recurrenceRules", rule.id)).toEqual(rule);
+      expect(await get("obligations", occurrence.id)).toEqual(occurrence);
+
+      beforeDeletion.data.obligations = beforeDeletion.data.obligations.filter(
+        (row) => row.id !== template.id,
+      );
+      beforeDeletion.data.obligations.push(occurrence);
+      const legacy = JSON.parse(JSON.stringify(beforeDeletion));
+      await reset();
+      await initialize();
+      await importBackup(legacy, mode);
+      expect(await all("recurrenceRules")).toEqual([]);
+      expect(await all("obligations")).toEqual(exported.data.obligations);
+      expect(await all("transactions")).toEqual(exported.data.transactions);
+    },
+  );
   it("deduplicates merge collisions without mutation", async () => {
     await seedDemo();
     const b = await exportBackup();

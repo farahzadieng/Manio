@@ -100,6 +100,19 @@ export async function all<K extends TableName>(name: K): Promise<Tables[K][]> {
   const d = await db();
   return result(d.transaction(name).objectStore(name).getAll());
 }
+export async function readAllStores(): Promise<{
+  [K in TableName]: Tables[K][];
+}> {
+  const d = await db();
+  const tx = d.transaction(stores, "readonly");
+  const entries = await Promise.all(
+    stores.map(async (name) => [
+      name,
+      await result(tx.objectStore(name).getAll()),
+    ]),
+  );
+  return Object.fromEntries(entries) as { [K in TableName]: Tables[K][] };
+}
 export async function get<K extends TableName>(
   name: K,
   id: string,

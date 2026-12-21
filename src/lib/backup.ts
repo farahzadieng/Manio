@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { all, atomicReplace, stores, DB_VERSION } from "./db";
+import { readAllStores, atomicReplace, stores, DB_VERSION } from "./db";
 import {
   schemas,
   type TableName,
@@ -22,10 +22,28 @@ const backupSchema = z.object({
   }),
 });
 export type Backup = z.infer<typeof backupSchema>;
+function discardOrphanedRecurrences(data: Backup["data"]) {
+  const obligationIds = new Set(data.obligations.map((o) => o.id));
+  const orphanedRuleIds = new Set(
+    data.recurrenceRules
+      .filter((rule) => !obligationIds.has(rule.templateId))
+      .map((rule) => rule.id),
+  );
+  if (!orphanedRuleIds.size) return;
+
+  data.recurrenceRules = data.recurrenceRules.filter(
+    (rule) => !orphanedRuleIds.has(rule.id),
+  );
+  // Keep occurrences already recorded before the template was deleted.
+  data.obligations = data.obligations.map((obligation) =>
+    obligation.recurrenceRuleId && orphanedRuleIds.has(obligation.recurrenceRuleId)
+      ? { ...obligation, recurrenceRuleId: null }
+      : obligation,
+  );
+}
 export async function exportBackup(): Promise<Backup> {
-  const data = {} as Backup["data"];
-  for (const name of stores)
-    (data as Record<TableName, Tables[TableName][]>)[name] = await all(name);
+  const data = await readAllStores();
+  discardOrphanedRecurrences(data);
   data.settings = data.settings.map((s) => ({ ...s, geminiApiKey: "", customApiKey: "" }));
   return {
     format: "manio-backup",
@@ -55,7 +73,6 @@ export function validateBackup(raw: unknown): Backup {
     )
       throw new Error("ارجاع تراکنش نامعتبر است");
   }
-  const obligationIds = new Set(b.data.obligations.map((x) => x.id));
   const transactionIds = new Set(b.data.transactions.map((x) => x.id));
   const rules = new Set(b.data.recurrenceRules.map((x) => x.id));
   for (const o of b.data.obligations) {
@@ -64,9 +81,7 @@ export function validateBackup(raw: unknown): Backup {
     if (o.recurrenceRuleId && !rules.has(o.recurrenceRuleId))
       throw new Error("قاعده تکرار نامعتبر است");
   }
-  for (const r of b.data.recurrenceRules)
-    if (!obligationIds.has(r.templateId))
-      throw new Error("الگوی تکرار نامعتبر است");
+  discardOrphanedRecurrences(b.data);
   return b;
 }
 export async function importBackup(raw: unknown, mode: "replace" | "merge") {
@@ -81,19 +96,19 @@ export async function importBackup(raw: unknown, mode: "replace" | "merge") {
     await atomicReplace(b.data, "replace");
     return;
   }
-  const current = await exportBackup();
+  const current = await readAllStores();
   const additions = {} as Backup["data"];
   for (const name of stores) {
-    const existing = new Set(current.data[name].map((x) => x.id));
+    const existing = new Set(current[name].map((x) => x.id));
     (additions as Record<TableName, Tables[TableName][]>)[name] = (
       b.data as Record<TableName, Tables[TableName][]>
     )[name].filter((row) => !existing.has(row.id));
   }
   const categoryIds = new Set(
-    [...current.data.categories, ...additions.categories].map((x) => x.id),
+    [...current.categories, ...additions.categories].map((x) => x.id),
   );
   const sourceIds = new Set(
-    [...current.data.paymentSources, ...additions.paymentSources].map(
+    [...current.paymentSources, ...additions.paymentSources].map(
       (x) => x.id,
     ),
   );
