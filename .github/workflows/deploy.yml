@@ -89,20 +89,35 @@ jobs:
 
           check_public_file() {
             local key="$1"
-            local url_key content_type
+            local url_key content_type attempt
             url_key="$(node -p 'process.argv[1].split("/").map(encodeURIComponent).join("/")' -- "$key")"
-            content_type="$(curl --fail --silent --show-error --compressed \
-              --max-time 15 --retry 3 --retry-all-errors \
-              --output "$downloaded" --write-out '%{content_type}' \
-              "${ARVAN_SITE_URL%/}/${url_key}")"
-            cmp "dist/${key}" "$downloaded"
-            case "$key:$content_type" in
-              *.js:application/javascript*|*.js:text/javascript*|*.css:text/css*) ;;
-              *.js:*|*.css:*)
-                echo "Unexpected Content-Type for ${key}: ${content_type}" >&2
-                return 1
-                ;;
-            esac
+
+            # A public response can lag behind a successful object upload.
+            for attempt in 1 2 3 4 5; do
+              if ! content_type="$(curl --fail --silent --show-error --compressed \
+                --max-time 15 --header 'Cache-Control: no-cache' \
+                --output "$downloaded" --write-out '%{content_type}' \
+                "${ARVAN_SITE_URL%/}/${url_key}")"; then
+                echo "Could not download ${key} (attempt ${attempt}/5)." >&2
+              elif ! cmp -s "dist/${key}" "$downloaded"; then
+                echo "Public content differs from dist/${key} (attempt ${attempt}/5)." >&2
+              else
+                case "$key:$content_type" in
+                  *.js:application/javascript*|*.js:text/javascript*|*.css:text/css*)
+                    return 0
+                    ;;
+                  *.js:*|*.css:*)
+                    echo "Unexpected Content-Type for ${key}: ${content_type} (attempt ${attempt}/5)." >&2
+                    ;;
+                  *) return 0 ;;
+                esac
+              fi
+              if (( attempt < 5 )); then
+                sleep "$(( 2 ** attempt ))"
+              fi
+            done
+
+            return 1
           }
 
           while IFS= read -r -d '' file; do
